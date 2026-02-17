@@ -1,0 +1,49 @@
+<div class="admin-dashboard">
+
+  <h1>Flight Dashboard</h1>
+  <p class="subtitle">Airline Management Overview</p>
+
+  <!-- STATS -->
+  <div class="stats">
+
+    <div class="card">
+      <p>Total Flights</p>
+      <h2>{{totalFlights()}}</h2>
+      <span>🛫</span>
+    </div>
+
+    <div class="card">
+      <p>Total Bookings</p>
+      <h2>{{totalBookings()}}</h2>
+      <span>🎫</span>
+    </div>
+
+    <div class="card">
+      <p>Total Users</p>
+      <h2>{{totalUsers()}}</h2>
+      <span>👥</span>
+    </div>
+
+  </div>
+
+  <!-- BOOKINGS PER FLIGHT -->
+  <div class="panel">
+    <h2>Bookings Per Flight</h2>
+
+    @for(b of bookingsPerFlight(); track b.flight){
+      <div class="row">
+
+        <div class="flight">✈ {{b.flight}}</div>
+
+        <div class="progress">
+          <div class="bar" [style.width.%]="b.count * 10"></div>
+        </div>
+
+        <div class="count">{{b.count}}</div>
+
+      </div>
+    }
+
+  </div>
+
+</div>

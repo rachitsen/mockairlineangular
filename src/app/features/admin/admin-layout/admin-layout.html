@@ -1,0 +1,22 @@
+<div class="admin-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">✈ Tata Airline Admin</div>
+
+    <nav>
+      <a routerLink="/admin/dashboard" routerLinkActive="active">Dashboard</a>
+      <a routerLink="/admin/flights" routerLinkActive="active">Flights</a>
+      <a routerLink="/admin/airports" routerLinkActive="active">Airports</a>
+      <a routerLink="/admin/bookings" routerLinkActive="active">Bookings</a>
+    </nav>
+
+    <button class="logout-btn" (click)="logout()">Logout</button>
+  </aside>
+
+  <!-- RIGHT CONTENT -->
+  <div class="content">
+    <router-outlet></router-outlet>
+  </div>
+
+</div>

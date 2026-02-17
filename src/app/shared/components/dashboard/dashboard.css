@@ -1,0 +1,157 @@
+.dashboard-wrapper{
+  min-height:100vh;
+  background:#f4f7fb;
+  font-family:'Segoe UI',sans-serif;
+}
+
+/* top bar */
+
+
+
+
+/* hero */
+.hero{
+  background:linear-gradient(135deg,#1e3a8a,#2563eb);
+  color:white;
+  padding:60px 40px 80px 40px;
+}
+
+.hero h1{
+  margin:0;
+  font-size:38px;
+}
+
+.hero p{
+  margin-top:8px;
+  opacity:0.9;
+}
+
+/* search card */
+.search-card{
+  margin-top:30px;
+  background:white;
+  border-radius:18px;
+  padding:25px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:18px;
+  box-shadow:0 20px 50px rgba(0,0,0,0.15);
+}
+
+.field{
+  display:flex;
+  flex-direction:column;
+}
+
+.field label{
+  font-size:13px;
+  margin-bottom:5px;
+  color:#6b7280;
+}
+
+select,input{
+  padding:12px;
+  border-radius:10px;
+  border:1px solid #d1d5db;
+  font-size:14px;
+}
+
+.search-btn-box{
+  display:flex;
+  align-items:flex-end;
+}
+
+.search-btn-box button{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  background:#2563eb;
+  color:white;
+  font-size:15px;
+  cursor:pointer;
+}
+
+/* results */
+.results{
+  padding:40px;
+}
+
+.results h2{
+  margin-bottom:20px;
+}
+
+/* grid */
+.flight-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(380px,1fr));
+  gap:25px;
+}
+
+/* card */
+.flight-card{
+  background:white;
+  padding:22px;
+  border-radius:18px;
+  box-shadow:0 12px 35px rgba(0,0,0,0.08);
+  transition:0.25s;
+}
+
+.flight-card:hover{
+  transform:translateY(-5px);
+}
+
+.flight-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.vendor{
+  font-size:13px;
+  color:#6b7280;
+}
+
+.price{
+  font-size:22px;
+  font-weight:bold;
+  color:#dc2626;
+}
+
+.route{
+  margin:14px 0;
+  font-weight:500;
+  color:#374151;
+}
+
+.route span{
+  margin:0 10px;
+  font-weight:bold;
+}
+
+.time{
+  color:#6b7280;
+  margin-bottom:15px;
+}
+
+.bottom{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.bottom button{
+  background:#16a34a;
+  color:white;
+  border:none;
+  padding:10px 16px;
+  border-radius:10px;
+  cursor:pointer;
+}
+
+/* empty */
+.empty{
+  padding:40px;
+  text-align:center;
+  color:#6b7280;
+}

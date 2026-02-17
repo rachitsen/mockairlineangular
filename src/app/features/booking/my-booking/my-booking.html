@@ -1,0 +1,73 @@
+<div class="mybooking-wrapper">
+
+  <div class="header">
+    <h1>🎫 My Bookings</h1>
+  </div>
+
+  @if(bookings().length === 0){
+    <div class="empty">
+      <h3>No bookings found</h3>
+      <p>Looks like you haven't booked any flights yet ✈</p>
+    </div>
+  }
+
+  <div class="booking-grid">
+
+    @for(b of bookings(); track b.bookingId){
+    <div class="ticket-card">
+
+      <!-- TOP -->
+      <div class="ticket-top">
+        <div>
+          <h2>{{b.flightNumber}}</h2>
+          <span class="airline">{{b.vendorName}}</span>
+        </div>
+
+        <div class="price">₹ {{b.price}}</div>
+      </div>
+
+      <!-- ROUTE -->
+      <div class="route">
+        {{b.departureAirportName}}
+        <span>→</span>
+        {{b.arrivalAirportName}}
+      </div>
+
+      <!-- INFO -->
+      <div class="ticket-info">
+        <div>
+          <label>Date</label>
+          <p>{{b.travelDate | date:'dd MMM yyyy'}}</p>
+        </div>
+
+        <div>
+          <label>Passengers</label>
+          <p>{{b.passengerNames}}</p>
+        </div>
+
+        <div>
+          <label>Booking ID</label>
+          <p>#{{b.bookingId}}</p>
+        </div>
+      </div>
+
+      <!-- 🟢 PASSENGER DETAILS TABLE -->
+      <div class="passenger-box">
+        <h4>Passenger Details</h4>
+
+        @for(p of b.passengers; track $index){
+          <div class="passenger-row">
+            <span>👤 {{p.travelerName}}</span>
+            <span>📞 {{p.contactNo}}</span>
+            <span>🪑 Seat: {{p.seatNo}}</span>
+          </div>
+        }
+
+      </div>
+
+    </div>
+    }
+
+  </div>
+
+</div>
