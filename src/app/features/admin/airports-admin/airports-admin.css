@@ -131,3 +131,14 @@ tr:hover{
   color:gray;
   padding:20px 0;
 }
+select{
+  padding:12px;
+  border:1px solid #e5e7eb;
+  border-radius:8px;
+  font-size:14px;
+  color: black;
+}
+
+select.empty{
+  color: gray;
+}

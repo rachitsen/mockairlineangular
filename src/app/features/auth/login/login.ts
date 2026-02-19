@@ -1,8 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
-import { AuthService } from '../../../core/services/auth.service';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { Store } from '@ngrx/store';
+
+import * as AuthActions from '../../../core/store/actions/auth.action';
+import { AppState } from '../../../core/store/app.state';
 
 @Component({
   selector: 'app-login',
@@ -13,8 +16,8 @@ import { Router, RouterLink } from '@angular/router';
 export class Login {
 
   fb = inject(FormBuilder);
-  authService = inject(AuthService);
   router = inject(Router);
+  store = inject(Store<AppState>);
 
   loading: boolean = false;
   errorMsg: string = "";
@@ -24,6 +27,29 @@ export class Login {
     password: ['', [Validators.required, Validators.minLength(3)]]
   });
 
+  constructor(){
+    // listen store changes
+    this.store.select(state => state.auth).subscribe(res => {
+
+      this.loading = res.loading;
+
+      if(res.currentUser){
+        alert("Login Success 🔥");
+
+        if(res.currentUser.email === 'admin@air.com'){
+          this.router.navigateByUrl('/admin');
+        }else{
+          this.router.navigateByUrl('/dashboard');
+        }
+      }
+
+      if(res.error){
+        this.errorMsg = res.error;
+      }
+
+    });
+  }
+
   login(){
 
     if(this.loginForm.invalid){
@@ -31,30 +57,12 @@ export class Login {
       return;
     }
 
-    this.loading = true;
-
     const email = this.loginForm.value.email!;
     const password = this.loginForm.value.password!;
 
-    const res = this.authService.login(email, password);
+    this.loading = true;
 
-    setTimeout(()=>{
-      this.loading = false;
-
-      if(res.success){
-        alert("Login Success 🔥");
-
-        if(res.success && res.user?.email === 'admin@air.com'){
-
-          this.router.navigateByUrl('/admin');
-        }else{
-          this.router.navigateByUrl('/dashboard');
-        }
-
-      }else{
-        this.errorMsg = "Invalid credentials";
-      }
-
-    },700);
+    // dispatch action instead of service call
+    this.store.dispatch(AuthActions.login({email, password}));
   }
 }

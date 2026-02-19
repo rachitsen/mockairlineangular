@@ -1,1 +1,45 @@
-<p>bookings-admin works!</p>
+<h2>✈ Flight Bookings</h2>
+
+@if (flightList().length === 0) {
+  <p>No bookings found</p>
+}
+
+@for (f of flightList(); track f.flightId) {
+
+  <div class="flight-bar" (click)="toggle(f.flightId)">
+    <div>
+      <b>{{ f.flightNumber }}</b>
+      | {{ f.from }} → {{ f.to }}
+      | {{ f.travelDate }} {{ f.departureTime }}
+    </div>
+    <div>
+      👥 {{ f.passengers.length }} passengers
+    </div>
+  </div>
+
+  @if (expandedFlightId() === f.flightId) {
+    <div class="passenger-box">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Seat</th>
+            <th>Contact</th>
+            <th>Aadhar</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of f.passengers; track $index) {
+            <tr>
+              <td>{{ p.travelerName }}</td>
+              <td>{{ p.seatNo }}</td>
+              <td>{{ p.contactNo }}</td>
+              <td>{{ p.aadharNo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+}

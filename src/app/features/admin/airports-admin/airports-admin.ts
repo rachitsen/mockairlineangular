@@ -1,59 +1,65 @@
-import { Component, inject, signal } from '@angular/core';
-import { FlightService } from '../../../core/services/flight.service';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Store } from '@ngrx/store';
+import { toSignal } from '@angular/core/rxjs-interop';
+
+import * as AirportActions from '../../../core/store/actions/airport.actions';
+import { AppState } from '../../../core/store/app.state';
 
 @Component({
-  selector: 'app-airports-admin',
-  imports: [FormsModule],
-  templateUrl: './airports-admin.html',
-  styleUrl: './airports-admin.css',
+selector: 'app-airports-admin',
+standalone: true,
+imports: [FormsModule],
+templateUrl: './airports-admin.html',
+styleUrl: './airports-admin.css',
 })
 export class AirportsAdmin {
 
-  flightService = inject(FlightService);
+store = inject(Store<AppState>);
 
-  airports = signal<any[]>([]);
+// ✅ Convert store observable → signal (BEST WAY)
+airports = toSignal(this.store.select(state => state.airport.airports), {initialValue: []});
+cities   = toSignal(this.store.select(state => state.airport.cities), {initialValue: []});
 
-  newAirport = {
+newAirport = {
+airportId: 0,
+airportCode: '',
+airportName: '',
+cityId: 0
+};
+
+constructor(){
+this.store.dispatch(AirportActions.loadAirports());
+this.store.dispatch(AirportActions.loadCities());
+}
+
+addAirport(){
+  if (!this.newAirport.airportName || !this.newAirport.airportCode || !this.newAirport.cityId) {
+    alert("Fill all fields");
+    return;
+  }
+
+  // Dispatch action to add airport
+  this.store.dispatch(AirportActions.addAirport({airport: this.newAirport}));
+
+  // Reset form
+  this.newAirport = {
     airportId: 0,
     airportCode: '',
     airportName: '',
     cityId: 0
   };
+}
 
-  constructor(){
-    this.loadAirports();
-  }
 
-  // 🟢 LOAD AIRPORTS
-  loadAirports(){
-    this.flightService.getAirports().subscribe((res:any)=>{
-      this.airports.set(res.result || []);
-    });
-  }
+getCityName(id:number){
+const city = this.cities().find((c:any)=>c.cityId==id);
+return city ? city.cityName : '';
+}
 
-  // 🟢 ADD AIRPORT
-  addAirport(){
-
-    if(!this.newAirport.airportName || !this.newAirport.airportCode){
-      alert("Fill all fields");
-      return;
-    }
-
-    this.flightService.addAirport([this.newAirport]).subscribe(()=>{
-      alert("Airport added");
-      this.newAirport = {airportId:0, airportCode:'', airportName:'', cityId:0};
-      this.loadAirports();
-    });
-  }
-
-  // 🟢 DELETE AIRPORT
-  deleteAirport(id:number){
-    if(confirm("Delete airport?")){
-      this.flightService.deleteAirport(id).subscribe(()=>{
-        alert("Deleted");
-        this.loadAirports();
-      });
-    }
-  }
+deleteAirport(id:number){
+if(confirm("Delete airport?")){
+this.store.dispatch(AirportActions.deleteAirport({id}));
+}
+}
 }

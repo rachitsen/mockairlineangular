@@ -1,5 +1,5 @@
 // ================= USERS =================
-export const USERS = [
+export let USERS = [
   {
     userId: 369,
     name: "ranjan",
@@ -17,7 +17,7 @@ export const USERS = [
 ];
 
 // ================= CITY MASTER =================
-export const CITIES = [
+export let CITIES = [
   { cityId: 1, cityName: "Delhi" },
   { cityId: 2, cityName: "Mumbai" },
   { cityId: 3, cityName: "Hyderabad" },
@@ -57,7 +57,7 @@ export let AIRPORTS = [
 ];
 
 // ================= VENDORS =================
-export const VENDORS = [
+export let VENDORS = [
   {
     vendorId: 1,
     vendorName: "IndiGo",

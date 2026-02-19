@@ -16,7 +16,13 @@
     <div class="form-grid">
       <input placeholder="Airport Code" [(ngModel)]="newAirport.airportCode">
       <input placeholder="Airport Name" [(ngModel)]="newAirport.airportName">
-      <input placeholder="City Id" type="number" [(ngModel)]="newAirport.cityId">
+
+      <select [(ngModel)]="newAirport.cityId">
+        <option [value]="0" disabled selected>Select City</option>
+        @for(c of cities(); track c.cityId){
+          <option [value]="c.cityId">{{c.cityName}}</option>
+        }
+      </select>
     </div>
 
     <button class="primary-btn" (click)="addAirport()">Add Airport</button>
@@ -47,7 +53,7 @@
           <td>{{a.airportId}}</td>
           <td><span class="tag">{{a.airportCode}}</span></td>
           <td>{{a.airportName}}</td>
-          <td>{{a.cityName}}</td>
+          <td>{{getCityName(a.cityId)}}</td>
           <td>
             <button class="delete-btn" (click)="deleteAirport(a.airportId)">
               Delete

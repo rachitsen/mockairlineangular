@@ -1,8 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
-import { AuthService } from '../../../core/services/auth.service';
 import { Router, RouterModule } from '@angular/router';
-import { FlightService } from '../../../core/services/flight.service';
 import { FormsModule } from '@angular/forms';
+import { Store } from '@ngrx/store';
+import { toSignal } from '@angular/core/rxjs-interop';
+
+import { AppState } from '../../../core/store/app.state';
+import * as FlightActions from '../../../core/store/actions/flight.actions';
+import * as AirportActions from '../../../core/store/actions/airport.actions';
+import * as AuthActions from '../../../core/store/actions/auth.action';
 
 @Component({
   selector: 'app-dashboard',
@@ -13,34 +18,41 @@ import { FormsModule } from '@angular/forms';
 })
 export class Dashboard {
 
-  // injections
-  auth = inject(AuthService);
   router = inject(Router);
-  flightService = inject(FlightService);
+  store = inject(Store<AppState>);
 
-  // current user
-  user = this.auth.currentUser;
+  // 🔥 get user from store (auth reducer)
+  user = toSignal(
+    this.store.select(state => state.auth.currentUser),
+    {initialValue:null}
+  );
 
-  // signals
-  airports = signal<any[]>([]);
-  flights = signal<any[]>([]);
+  // store signals
+  airports = toSignal(
+    this.store.select(state => state.airport.airports),
+    {initialValue:[]}
+  );
+
+allFlights = toSignal(
+  this.store.select(state => state.flight.flights),
+  {initialValue:[]}
+);
+
+flights = toSignal(
+  this.store.select(state => state.flight.searchResults),
+  {initialValue:[]}
+);
+
+
   travelDate = signal<string>('');
-
   fromAirport = signal<number>(0);
   toAirport = signal<number>(0);
 
   constructor(){
-    this.loadAirports();
+    this.store.dispatch(AirportActions.loadAirports());
   }
 
-  // 🟢 LOAD AIRPORTS
-  loadAirports(){
-    this.flightService.getAirports().subscribe((res:any)=>{
-      this.airports.set(res.result || []);
-    });
-  }
-
-  // 🟢 SEARCH FLIGHTS
+  // search flights
   searchFlights(){
 
     if(!this.fromAirport() || !this.toAirport() || !this.travelDate()){
@@ -48,37 +60,28 @@ export class Dashboard {
       return;
     }
 
-    this.flightService
-      .searchFlights(
-        this.fromAirport(),
-        this.toAirport(),
-        this.travelDate()
-      )
-      .subscribe((res:any)=>{
-
-        const list = res.result || [];
-
-        if(list.length === 0){
-          alert("No flights found");
-        }
-
-        this.flights.set(list);
-      });
+    this.store.dispatch(
+      FlightActions.searchFlights({
+        from:this.fromAirport(),
+        to:this.toAirport(),
+        date:this.travelDate()
+      })
+    );
   }
-  getAirportName(id:number){
-  const airport = this.airports().find(a => a.airportId == id);
-  return airport ? airport.airportCode : 'N/A'; 
-  // or airport.airportName if you want full name
-}
 
-  // 🟢 BOOK
+  getAirportName(id:number){
+    const airport = this.airports().find((a:any)=>a.airportId == id);
+    return airport ? airport.airportCode : 'N/A';
+  }
+
+  // book
   bookFlight(flightId:number){
     this.router.navigate(['/book', flightId]);
   }
 
-  // 🟢 LOGOUT
+  // logout
   logout(){
-    this.auth.logout();
-    this.router.navigateByUrl('/login');
-  }
+  this.store.dispatch(AuthActions.logout());
+  this.router.navigateByUrl('/login');
+}
 }

@@ -52,7 +52,7 @@
 
     <h2>Available Flights</h2>
 
-    @if(flights().length === 0){
+    @if(flights() && flights().length === 0){
       <div class="empty">
         <p>No flights found. Try different route ✈</p>
       </div>

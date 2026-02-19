@@ -1,8 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { USERS } from '../../../mock/mock-data';   
 import { CommonModule } from '@angular/common';
+import { Store } from '@ngrx/store';
+import * as AuthActions from '../../../core/store/actions/auth.action';
 
 @Component({
   selector: 'app-register',
@@ -15,6 +16,7 @@ export class Register {
 
   fb = inject(FormBuilder);
   router = inject(Router);
+  store = inject(Store);
 
   loading=false;
   msg="";
@@ -39,35 +41,24 @@ export class Register {
 
     const formValue:any = this.form.value;
 
-    // 🔥 check if email already exists
-    const exists = USERS.find(u => u.email === formValue.email);
+    const newUser = {
+      userId: Math.floor(Math.random()*10000),
+      name: formValue.name,
+      email: formValue.email,
+      password: formValue.password,
+      role: "Customer",
+      mobileNo: formValue.mobileNo,
+      city: formValue.city,
+      address: formValue.address
+    };
+
+    // 🔥 dispatch store
+    this.store.dispatch(AuthActions.registerUser({user:newUser}));
+
+    this.loading=false;
 
     setTimeout(()=>{
-
-      if(exists){
-        this.loading=false;
-        this.msg="User already exists with this email";
-        return;
-      }
-
-      // create new user
-      const newUser = {
-        userId: Math.floor(Math.random()*10000),
-        name: formValue.name,
-        email: formValue.email,
-        password: formValue.password,
-        role: "Customer",
-        mobileNo: formValue.mobileNo,
-        city: formValue.city,
-        address: formValue.address
-      };
-
-      USERS.push(newUser);
-
-      this.loading=false;
-      alert("Account created 🔥 Please login");
       this.router.navigateByUrl('/login');
-
-    },700); // fake delay
+    },800);
   }
 }

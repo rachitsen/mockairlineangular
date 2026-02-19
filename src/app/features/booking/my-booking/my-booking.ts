@@ -1,7 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
-import { FlightService } from '../../../core/services/flight.service';
+import { Component, inject, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
+import { Store } from '@ngrx/store';
+import { toSignal } from '@angular/core/rxjs-interop';
+
+import { AppState } from '../../../core/store/app.state';
+import * as BookingActions from '../../../core/store/actions/booking.action';
+import * as FlightActions from '../../../core/store/actions/flight.actions';
+import * as AirportActions from '../../../core/store/actions/airport.actions';
 
 @Component({
   selector: 'app-my-booking',
@@ -12,81 +18,83 @@ import { CommonModule, DatePipe } from '@angular/common';
 })
 export class MyBooking {
 
-  flightService = inject(FlightService);
   router = inject(Router);
+  store = inject(Store<AppState>);
 
-  bookings = signal<any[]>([]);
-  airports = signal<any[]>([]);
-  vendors = signal<any[]>([]);
-  flights = signal<any[]>([]);
-  user:any;
+  // store signals
+  bookingsStore = toSignal(
+    this.store.select(state => state.booking.bookings),
+    {initialValue:[]}
+  );
+
+  airports = toSignal(
+    this.store.select(state => state.airport.airports),
+    {initialValue:[]}
+  );
+
+  vendors = toSignal(
+    this.store.select(state => state.flight.vendors),
+    {initialValue:[]}
+  );
+
+  flights = toSignal(
+    this.store.select(state => state.flight.flights),
+    {initialValue:[]}
+  );
+
+  user = toSignal(
+    this.store.select(state => state.auth.currentUser),
+    {initialValue:null}
+  );
 
   constructor(){
-    this.user = JSON.parse(localStorage.getItem('user') || '{}');
-    this.loadAll();
+    this.store.dispatch(AirportActions.loadAirports());
+    this.store.dispatch(FlightActions.loadFlights());
+    this.store.dispatch(FlightActions.loadVendors());
+    this.store.dispatch(BookingActions.loadBookings());
   }
 
-  // 🟢 load all master data first
-  loadAll(){
+  // 🔥 final enriched bookings
+  bookings = computed(()=>{
 
-    this.flightService.getAirports().subscribe((aRes:any)=>{
-      this.airports.set(aRes.result || []);
+    const allBookings:any = this.bookingsStore();
+    const flights:any = this.flights();
+    const airports:any = this.airports();
+    const vendors:any = this.vendors();
+    const user:any = this.user();
+
+    if(!user) return [];
+
+   const myBookings = allBookings.filter((b:any)=>
+  Number(b.customerId) === Number(user.userId)
+);
+
+    return myBookings.map((b:any)=>{
+
+      const flight = flights.find((f:any)=>f.flightId == b.flightId);
+      if(!flight) return b;
+
+      const fromAirport = airports.find((a:any)=>a.airportId == flight.departureAirportId);
+      const toAirport = airports.find((a:any)=>a.airportId == flight.arrivalAirportId);
+      const vendor = vendors.find((v:any)=>v.vendorId == flight.flightVendorId);
+
+      const passengerNames = b.FlightBookingTravelers
+        ?.map((t:any)=> t.travelerName)
+        .join(', ');
+
+      const passengers = b.FlightBookingTravelers || [];
+
+      return {
+        ...b,
+        flightNumber: flight.flightNumber,
+        price: flight.price,
+        travelDate: flight.travelDate,
+        departureAirportName: fromAirport?.airportCode || '',
+        arrivalAirportName: toAirport?.airportCode || '',
+        vendorName: vendor?.vendorName || 'Airline',
+        passengerNames,
+        passengers
+      };
     });
-
-    this.flightService.getVendors().subscribe((vRes:any)=>{
-      this.vendors.set(vRes.result || []);
-    });
-
-    this.flightService.getAllFlights().subscribe((fRes:any)=>{
-      this.flights.set(fRes.result || []);
-      this.loadBookings();
-    });
-  }
-
-  // 🟢 load bookings
-  loadBookings(){
-
-    this.flightService.getAllBookings().subscribe((res:any)=>{
-
-      const allBookings = res.result || [];
-
-      // only logged user bookings
-      const myBookings = allBookings.filter((b:any)=>
-        b.customerId === this.user.userId
-      );
-
-      // enrich booking with full flight info
-      const final = myBookings.map((b:any)=>{
-
-        const flight = this.flights().find(f=>f.flightId == b.flightId);
-        if(!flight) return b;
-
-        const fromAirport = this.airports().find(a=>a.airportId == flight.departureAirportId);
-        const toAirport = this.airports().find(a=>a.airportId == flight.arrivalAirportId);
-        const vendor = this.vendors().find(v=>v.vendorId == flight.flightVendorId);
-
-        // 🟢 passenger names
-        const passengerNames = b.FlightBookingTravelers
-          ?.map((t:any)=> t.travelerName)
-          .join(', ');
-
-        // 🟢 passenger full details
-        const passengers = b.FlightBookingTravelers || [];
-
-        return {
-          ...b,
-          flightNumber: flight.flightNumber,
-          price: flight.price,
-          travelDate: flight.travelDate,
-          departureAirportName: fromAirport?.airportCode || '',
-          arrivalAirportName: toAirport?.airportCode || '',
-          vendorName: vendor?.vendorName || 'Airline',
-          passengerNames: passengerNames,
-          passengers: passengers
-        };
-      });
-
-      this.bookings.set(final);
-    });
-  }
+  });
 }

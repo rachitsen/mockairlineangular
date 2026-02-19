@@ -1,7 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
-import { FlightService } from '../../../core/services/flight.service';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { Store } from '@ngrx/store';
+import { toSignal } from '@angular/core/rxjs-interop';
+
+import { AppState } from '../../../core/store/app.state';
+import * as FlightActions from '../../../core/store/actions/flight.actions';
+import * as AirportActions from '../../../core/store/actions/airport.actions';
 
 @Component({
   selector: 'app-flights-admin',
@@ -10,12 +15,24 @@ import { DatePipe } from '@angular/common';
   styleUrl: './flights-admin.css',
 })
 export class FlightsAdmin {
-    
-  flightService = inject(FlightService);
 
-  airports = signal<any[]>([]);
-  vendors = signal<any[]>([]);
-  flights = signal<any[]>([]);
+  store = inject(Store<AppState>);
+
+  // store → signals
+  airports = toSignal(
+    this.store.select(state => state.airport.airports),
+    {initialValue:[]}
+  );
+
+  vendors = toSignal(
+    this.store.select(state => state.flight.vendors || []),
+    {initialValue:[]}
+  );
+
+  flights = toSignal(
+    this.store.select(state => state.flight.flights),
+    {initialValue:[]}
+  );
 
   newFlight:any = {
     flightId:0,
@@ -31,71 +48,45 @@ export class FlightsAdmin {
   };
 
   constructor(){
-    this.loadAirports();
-    this.loadVendors();
-    this.loadFlights();
+    // load data from store
+    this.store.dispatch(AirportActions.loadAirports());
+    this.store.dispatch(FlightActions.loadFlights());
+    this.store.dispatch(FlightActions.loadVendors());
   }
 
-  // 🟢 helper for airport name
   getAirportName(id:number){
-    const airport = this.airports().find(a => a.airportId == id);
-    return airport ? airport.airportCode : 'N/A';  // change to airportName if needed
+    const airport = this.airports().find((a:any) => a.airportId == id);
+    return airport ? airport.airportCode : 'N/A';
   }
 
-  // 🟢 load airports
-  loadAirports(){
-    this.flightService.getAirports().subscribe((res:any)=>{
-      this.airports.set(res.result || []);
-    });
-  }
-
-  // 🟢 load vendors
-  loadVendors(){
-    this.flightService.getVendors().subscribe((res:any)=>{
-      this.vendors.set(res.result || []);
-    });
-  }
-
-  // 🟢 load flights
-  loadFlights(){
-    this.flightService.getAllFlights().subscribe((res:any)=>{
-      this.flights.set(res.result || []);
-    });
-  }
-
-  // 🟢 add flight
   addFlight(){
     if(!this.newFlight.flightNumber){
       alert("Enter flight number");
       return;
     }
 
-    this.flightService.addFlight(this.newFlight).subscribe(()=>{
-      alert("Flight Added ✈️");
-      this.loadFlights();
+    this.store.dispatch(FlightActions.addFlight({flight:this.newFlight}));
 
-      this.newFlight = {
-        flightId:0,
-        flightNumber:'',
-        departureAirportId:0,
-        arrivalAirportId:0,
-        departureTime:'',
-        arrivalTime:'',
-        price:'',
-        totalSeats:'',
-        flightVendorId:0,
-        travelDate:''
-      };
-    });
+    alert("Flight Added ✈️");
+
+    this.newFlight = {
+      flightId:0,
+      flightNumber:'',
+      departureAirportId:0,
+      arrivalAirportId:0,
+      departureTime:'',
+      arrivalTime:'',
+      price:'',
+      totalSeats:'',
+      flightVendorId:0,
+      travelDate:''
+    };
   }
 
-  // 🟢 delete
   deleteFlight(id:number){
     if(!confirm("Delete flight?")) return;
 
-    this.flightService.deleteFlight(id).subscribe(()=>{
-      alert("Deleted");
-      this.loadFlights();
-    });
+    this.store.dispatch(FlightActions.deleteFlight({id}));
+    alert("Deleted");
   }
 }

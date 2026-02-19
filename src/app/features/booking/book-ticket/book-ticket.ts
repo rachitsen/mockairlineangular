@@ -2,6 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FlightService } from '../../../core/services/flight.service';
 import { FormsModule } from '@angular/forms';
+import { Store } from '@ngrx/store';
+import * as BookingActions from '../../../core/store/actions/booking.action';
+import { AppState } from '../../../core/store/app.state';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-book-ticket',
@@ -10,6 +14,7 @@ import { FormsModule } from '@angular/forms';
   styleUrl: './book-ticket.css',
 })
 export class BookTicket {
+  store = inject(Store<AppState>);
 
   route = inject(ActivatedRoute);
   router = inject(Router);
@@ -24,6 +29,10 @@ export class BookTicket {
   passengers = signal<any[]>([
     {name:'', contact:'',aadhar:'',seatNo:1}
   ]);
+  user = toSignal(
+  this.store.select(state => state.auth.currentUser),
+  { initialValue: null }
+);
 
   constructor(){
     this.flightId = Number(this.route.snapshot.paramMap.get('id'));
@@ -80,41 +89,43 @@ export class BookTicket {
   }
 
   // 🟢 confirm booking
-  confirmBooking(){
+confirmBooking(){
 
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const user:any = this.user();
 
-    if(!user.userId){
-      alert("Login again");
-      return;
-    }
-
-    const selectedFlight = this.flight();
-
-    if(!selectedFlight){
-      alert("Flight not found");
-      return;
-    }
-
-    const body = {
-      flightId: this.flightId,
-      customerId: user.userId,
-      bookingDate: new Date().toISOString(),
-      totalAmount: selectedFlight.price,
-
-      FlightBookingTravelers: this.passengers().map(p => ({
-        travelerName: p.name,
-        contactNo: p.contact,
-        aadharNo: p.aadhar,
-        seatNo: Number(p.seatNo)
-      }))
-    };
-
-    console.log("BOOKING BODY 👉", body);
-
-    this.flightService.bookTicket(body).subscribe(()=>{
-      alert("🔥 Booking Successful");
-      this.router.navigateByUrl('/my-bookings');
-    });
+  if(!user || !user.userId){
+    this.router.navigateByUrl('/login');
+    return;
   }
+
+  const selectedFlight = this.flight();
+
+  if(!selectedFlight){
+    alert("Flight not found");
+    return;
+  }
+
+  const body = {
+    flightId: this.flightId,
+    customerId: user.userId,
+    bookingDate: new Date().toISOString(),
+    totalAmount: selectedFlight.price,
+
+    FlightBookingTravelers: this.passengers().map(p => ({
+      travelerName: p.name,
+      contactNo: p.contact,
+      aadharNo: p.aadhar,
+      seatNo: Number(p.seatNo)
+    }))
+  };
+
+  this.store.dispatch(
+    BookingActions.bookTicket({data: body})
+  );
+
+  alert("🔥 Booking Successful");
+  this.router.navigateByUrl('/my-bookings');
+}
+
+
 }

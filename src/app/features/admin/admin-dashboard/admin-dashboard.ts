@@ -1,7 +1,11 @@
 import { Component, signal, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { FlightService } from '../../../core/services/flight.service';
-import { AuthService } from '../../../core/services/auth.service';
+import { Store } from '@ngrx/store';
+
+import { AppState } from '../../../core/store/app.state';
+import * as FlightActions from '../../../core/store/actions/flight.actions';
+import * as BookingActions from '../../../core/store/actions/booking.action';
+import * as AuthActions from '../../../core/store/actions/auth.action';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -11,35 +15,27 @@ import { AuthService } from '../../../core/services/auth.service';
 })
 export class AdminDashboard {
 
-  flightService = inject(FlightService);
-  authService = inject(AuthService);
   router = inject(Router);
+  store = inject(Store<AppState>);
 
   totalFlights = signal(0);
   totalBookings = signal(0);
   totalUsers = signal(0);
-
   bookingsPerFlight = signal<any[]>([]);
 
   constructor(){
-    this.loadDashboard();
-  }
 
-  loadDashboard(){
+    // dispatch load
+    this.store.dispatch(FlightActions.loadFlights());
+    this.store.dispatch(BookingActions.loadBookings());
+    this.store.dispatch(BookingActions.loadCustomers());
 
-    // 🟢 flights
-    this.flightService.getAllFlights().subscribe((res:any)=>{
-      const flights = res.result || [];
+    // listen flights
+    this.store.select(state => state.flight.flights).subscribe(flights=>{
       this.totalFlights.set(flights.length);
-    });
 
-    // 🟢 bookings + booking per flight
-    this.flightService.getAllFlights().subscribe((fRes:any)=>{
-
-      const flights = fRes.result || [];
-
-      this.flightService.getAllBookings().subscribe((bRes:any)=>{
-        const bookings = bRes.result || [];
+      // calculate booking per flight
+      this.store.select(state => state.booking.bookings).subscribe(bookings=>{
         this.totalBookings.set(bookings.length);
 
         const map:any = {};
@@ -60,15 +56,15 @@ export class AdminDashboard {
       });
     });
 
-    // 🟢 users
-    this.flightService.getAllCustomers().subscribe((res:any)=>{
-      const users = res.result || [];
+    // customers count
+    this.store.select(state => state.booking.customers).subscribe(users=>{
       this.totalUsers.set(users.length);
     });
+
   }
 
   logout(){
-    this.authService.logout();
+    this.store.dispatch(AuthActions.logout());
     this.router.navigateByUrl('/login');
   }
 }
